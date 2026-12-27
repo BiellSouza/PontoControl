@@ -17,11 +17,17 @@ import {
   Trophy,
 } from "lucide-react";
 
+// usuario_id uuid not null references auth.users(id) default auth.uid(),
+
 function Home() {
   const [register, setRegister] = useState(false);
   const [selectedRegister, setSelectedRegister] = useState("entrada");
 
   const [records, setRecords] = useState({
+    // entrada: "07:00",
+    // almoco: "12:00",
+    // voltaAlmoco: "13:00",
+    // saida: "18:00",
     entrada: null,
     almoco: null,
     voltaAlmoco: null,
