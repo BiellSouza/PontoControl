@@ -16,10 +16,29 @@ import {
   CircleCheck,
   Trophy,
 } from "lucide-react";
+import { supabase } from "../services/supabase";
 
 // usuario_id uuid not null references auth.users(id) default auth.uid(),
 
 function Home() {
+  // Teste de conexão com o banco supabase
+  useEffect(() => {
+    async function testarConexao() {
+      const { data, error } = await supabase
+        .from("registros_ponto")
+        .select("*")
+        .limit(1);
+
+      if (error) {
+        console.error("Erro na conexão:", error.message);
+        return;
+      }
+
+      console.log("Conexão funcionando!", data);
+    }
+
+    testarConexao();
+  }, []);
   const [register, setRegister] = useState(false);
   const [selectedRegister, setSelectedRegister] = useState("entrada");
 
@@ -199,6 +218,22 @@ function Home() {
   });
 
   const day = new Date(`${selectedDate}T12:00:00`);
+
+  const salvarRegistro = async () => {
+    const { data, error } = await supabase
+      .from("registros_ponto")
+      .insert({
+        entrada: "07:00",
+      })
+      .select();
+
+    if (error) {
+      console.error("Erro ao salvar:", error.message);
+      return;
+    }
+
+    console.log("Registro salvo:", data);
+  };
 
   return (
     <div className="p-6 relative">
