@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { supabase } from "../services/supabase";
 
-// usuario_id uuid not null references auth.users(id) default auth.uid(),
 
 function Home() {
   // Teste de conexão com o banco supabase
