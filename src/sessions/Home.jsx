@@ -81,6 +81,7 @@ function Home() {
   // Data selecionada
   const [selectedDate, setSelectedDate] = useState(obterDataLocal);
 
+  const [diasRegistrados, setDiasRegistrados] = useState(0);
   // Opções de registro
   const registerOptions = [
     {
@@ -210,6 +211,7 @@ function Home() {
   // Buscar registros sempre que a data mudar
   useEffect(() => {
     carregarRegistros();
+    carregarDiasRegistrados();
   }, [selectedDate]);
 
   // Próximo registro permitido
@@ -332,8 +334,8 @@ function Home() {
     }
   };
 
-  // Jornada diária: 10 horas
-  const jornadaDiaria = 10 * 60;
+  // Jornada diária: 9 horas
+  const jornadaDiaria = 9 * 60;
 
   // Converter HH:MM em minutos
   const converterMinutos = (horario) => {
@@ -408,6 +410,53 @@ function Home() {
 
   // Verificar se todos os registros foram realizados
   const expedienteFinalizado = records.saida !== null;
+
+  const carregarDiasRegistrados = async () => {
+    try {
+      // Identificar usuário autenticado
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        setDiasRegistrados(0);
+        return;
+      }
+
+      // Identificar mês e ano selecionados
+      const [ano, mes] = selectedDate.split("-");
+
+      const primeiroDia = `${ano}-${mes}-01`;
+
+      const ultimoDia = new Date(Number(ano), Number(mes), 0).getDate();
+
+      const ultimoDiaMes = `${ano}-${mes}-${String(ultimoDia).padStart(
+        2,
+        "0",
+      )}`;
+
+      // Buscar registros do mês
+      const { data, error } = await supabase
+        .from("registros_ponto")
+        .select("data")
+        .eq("usuario_id", user.id)
+        .gte("data", primeiroDia)
+        .lte("data", ultimoDiaMes);
+
+      if (error) {
+        console.error("Erro ao buscar dias:", error.message);
+        return;
+      }
+
+      // Contar somente datas diferentes
+      const diasUnicos = new Set(data.map((registro) => registro.data));
+
+      setDiasRegistrados(diasUnicos.size);
+    } catch (error) {
+      console.error("Erro ao contabilizar dias:", error);
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 relative">
@@ -599,7 +648,9 @@ function Home() {
                 {item.nome === "Esta Semana" && <span>—</span>}
 
                 {item.nome === "Dias Registrados" && (
-                  <span>{quantidadeRegistros > 0 ? "1 dia" : "0 dias"}</span>
+                  <span>
+                    {diasRegistrados} {diasRegistrados === 1 ? "dia" : "dias"}
+                  </span>
                 )}
               </h1>
 
