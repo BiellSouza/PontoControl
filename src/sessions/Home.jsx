@@ -22,24 +22,16 @@ import { supabase } from "../services/supabase";
 // Colunas do banco correspondentes aos estados do React
 const colunasBanco = {
   entrada: "entrada",
-  idaLancheManha: "ida_lanche_manha",
-  voltaLancheManha: "volta_lanche_manha",
   almoco: "almoco",
   voltaAlmoco: "volta_almoco",
-  idaLancheTarde: "ida_lanche_tarde",
-  voltaLancheTarde: "volta_lanche_tarde",
   saida: "saida",
 };
 
 // Estado inicial dos registros
 const criarRegistrosVazios = () => ({
   entrada: null,
-  idaLancheManha: null,
-  voltaLancheManha: null,
   almoco: null,
   voltaAlmoco: null,
-  idaLancheTarde: null,
-  voltaLancheTarde: null,
   saida: null,
 });
 
@@ -60,12 +52,8 @@ const mapearRegistros = (data) => {
 
   return {
     entrada: data.entrada?.slice(0, 5) || null,
-    idaLancheManha: data.ida_lanche_manha?.slice(0, 5) || null,
-    voltaLancheManha: data.volta_lanche_manha?.slice(0, 5) || null,
     almoco: data.almoco?.slice(0, 5) || null,
     voltaAlmoco: data.volta_almoco?.slice(0, 5) || null,
-    idaLancheTarde: data.ida_lanche_tarde?.slice(0, 5) || null,
-    voltaLancheTarde: data.volta_lanche_tarde?.slice(0, 5) || null,
     saida: data.saida?.slice(0, 5) || null,
   };
 };
@@ -102,18 +90,6 @@ function Home() {
       icon: <Play className="size-5" />,
     },
     {
-      id: "idaLancheManha",
-      nome: "Ida para lanche da manhã",
-      descricao: "Iniciar intervalo da manhã",
-      icon: <Coffee className="size-5" />,
-    },
-    {
-      id: "voltaLancheManha",
-      nome: "Volta do lanche da manhã",
-      descricao: "Retornar ao trabalho",
-      icon: <ArrowLeft className="size-5" />,
-    },
-    {
       id: "almoco",
       nome: "Ida para almoço",
       descricao: "Iniciar intervalo de almoço",
@@ -122,18 +98,6 @@ function Home() {
     {
       id: "voltaAlmoco",
       nome: "Volta do almoço",
-      descricao: "Retornar ao trabalho",
-      icon: <ArrowLeft className="size-5" />,
-    },
-    {
-      id: "idaLancheTarde",
-      nome: "Ida para lanche da tarde",
-      descricao: "Iniciar intervalo da tarde",
-      icon: <Coffee className="size-5" />,
-    },
-    {
-      id: "voltaLancheTarde",
-      nome: "Volta do lanche da tarde",
       descricao: "Retornar ao trabalho",
       icon: <ArrowLeft className="size-5" />,
     },
@@ -153,33 +117,13 @@ function Home() {
       icon: <Play className="size-4" />,
     },
     {
-      id: "idaLancheManha",
-      nome: "Ida p/ lanche da manhã",
-      icon: <Coffee className="size-4" />,
-    },
-    {
-      id: "voltaLancheManha",
-      nome: "Volta do lanche da manhã",
-      icon: <ArrowLeft className="size-4" />,
-    },
-    {
       id: "almoco",
-      nome: "Ida p/ almoço",
+      nome: "Ida para almoço",
       icon: <Hamburger className="size-4" />,
     },
     {
       id: "voltaAlmoco",
       nome: "Volta do almoço",
-      icon: <ArrowLeft className="size-4" />,
-    },
-    {
-      id: "idaLancheTarde",
-      nome: "Ida p/ lanche da tarde",
-      icon: <Coffee className="size-4" />,
-    },
-    {
-      id: "voltaLancheTarde",
-      nome: "Volta do lanche da tarde",
       icon: <ArrowLeft className="size-4" />,
     },
     {
@@ -415,10 +359,8 @@ function Home() {
     const ehHoje = selectedDate === obterDataLocal();
 
     const periodos = [
-      ["entrada", "idaLancheManha"],
-      ["voltaLancheManha", "almoco"],
-      ["voltaAlmoco", "idaLancheTarde"],
-      ["voltaLancheTarde", "saida"],
+      ["entrada", "almoco"],
+      ["voltaAlmoco", "saida"],
     ];
 
     let total = 0;
