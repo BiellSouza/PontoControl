@@ -13,10 +13,10 @@ function RotaProtegida({ children }) {
     let ativo = true;
 
     const verificarSessao = async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.getSession();
 
       if (ativo) {
-        setSessao(data.session);
+        setSessao(error ? null : data.session);
         setCarregando(false);
       }
     };
@@ -41,7 +41,7 @@ function RotaProtegida({ children }) {
   if (carregando) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        Carregando...
+        Verificando acesso...
       </div>
     );
   }
