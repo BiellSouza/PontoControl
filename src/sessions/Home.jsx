@@ -9,57 +9,185 @@ import {
   Hamburger,
   ArrowLeft,
   Flag,
-  ArrowBigDown,
   ArrowUp,
-  Plus,
   Zap,
   CircleCheck,
   Trophy,
+  Coffee,
 } from "lucide-react";
+
 import { supabase } from "../services/supabase";
 
+// Colunas do banco correspondentes aos estados do React
+const colunasBanco = {
+  entrada: "entrada",
+  idaLancheManha: "ida_lanche_manha",
+  voltaLancheManha: "volta_lanche_manha",
+  almoco: "almoco",
+  voltaAlmoco: "volta_almoco",
+  idaLancheTarde: "ida_lanche_tarde",
+  voltaLancheTarde: "volta_lanche_tarde",
+  saida: "saida",
+};
+
+// Estado inicial dos registros
+const criarRegistrosVazios = () => ({
+  entrada: null,
+  idaLancheManha: null,
+  voltaLancheManha: null,
+  almoco: null,
+  voltaAlmoco: null,
+  idaLancheTarde: null,
+  voltaLancheTarde: null,
+  saida: null,
+});
+
+// Converter data para YYYY-MM-DD no horário local
+const obterDataLocal = () => {
+  const hoje = new Date();
+
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+};
+
+// Converter os dados do Supabase para o formato do React
+const mapearRegistros = (data) => {
+  if (!data) return criarRegistrosVazios();
+
+  return {
+    entrada: data.entrada?.slice(0, 5) || null,
+    idaLancheManha: data.ida_lanche_manha?.slice(0, 5) || null,
+    voltaLancheManha: data.volta_lanche_manha?.slice(0, 5) || null,
+    almoco: data.almoco?.slice(0, 5) || null,
+    voltaAlmoco: data.volta_almoco?.slice(0, 5) || null,
+    idaLancheTarde: data.ida_lanche_tarde?.slice(0, 5) || null,
+    voltaLancheTarde: data.volta_lanche_tarde?.slice(0, 5) || null,
+    saida: data.saida?.slice(0, 5) || null,
+  };
+};
 
 function Home() {
-  // Teste de conexão com o banco supabase
-  useEffect(() => {
-    async function testarConexao() {
-      const { data, error } = await supabase
-        .from("registros_ponto")
-        .select("*")
-        .limit(1);
+  // Registros do dia
+  const [records, setRecords] = useState(criarRegistrosVazios);
 
-      if (error) {
-        console.error("Erro na conexão:", error.message);
-        return;
-      }
+  // Estados de carregamento
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-      console.log("Conexão funcionando!", data);
-    }
+  // Relógio
+  const [currentTime, setCurrentTime] = useState(new Date());
 
-    testarConexao();
-  }, []);
+  // Modal
   const [register, setRegister] = useState(false);
   const [selectedRegister, setSelectedRegister] = useState("entrada");
 
-  const [records, setRecords] = useState({
-    // entrada: "07:00",
-    // almoco: "12:00",
-    // voltaAlmoco: "13:00",
-    // saida: "18:00",
-    entrada: null,
-    almoco: null,
-    voltaAlmoco: null,
-    saida: null,
-  });
-  const topics = [
+  // Modal: horário atual ou manual
+  const [registerMode, setRegisterMode] = useState("atual");
+  const [manualTime, setManualTime] = useState("");
+
+  // Data selecionada
+  const [selectedDate, setSelectedDate] = useState(obterDataLocal);
+
+  // Opções de registro
+  const registerOptions = [
     {
-      entrada: records.entrada || "--:--",
-      almoco: records.almoco || "--:--",
-      voltaAlmoco: records.voltaAlmoco || "--:--",
-      saida: records.saida || "--:--",
+      id: "entrada",
+      nome: "Entrada",
+      descricao: "Iniciar expediente",
+      icon: <Play className="size-5" />,
+    },
+    {
+      id: "idaLancheManha",
+      nome: "Ida para lanche da manhã",
+      descricao: "Iniciar intervalo da manhã",
+      icon: <Coffee className="size-5" />,
+    },
+    {
+      id: "voltaLancheManha",
+      nome: "Volta do lanche da manhã",
+      descricao: "Retornar ao trabalho",
+      icon: <ArrowLeft className="size-5" />,
+    },
+    {
+      id: "almoco",
+      nome: "Ida para almoço",
+      descricao: "Iniciar intervalo de almoço",
+      icon: <Hamburger className="size-5" />,
+    },
+    {
+      id: "voltaAlmoco",
+      nome: "Volta do almoço",
+      descricao: "Retornar ao trabalho",
+      icon: <ArrowLeft className="size-5" />,
+    },
+    {
+      id: "idaLancheTarde",
+      nome: "Ida para lanche da tarde",
+      descricao: "Iniciar intervalo da tarde",
+      icon: <Coffee className="size-5" />,
+    },
+    {
+      id: "voltaLancheTarde",
+      nome: "Volta do lanche da tarde",
+      descricao: "Retornar ao trabalho",
+      icon: <ArrowLeft className="size-5" />,
+    },
+    {
+      id: "saida",
+      nome: "Saída",
+      descricao: "Finalizar expediente",
+      icon: <Flag className="size-5" />,
     },
   ];
 
+  // Informações dos registros
+  const infosRegistros = [
+    {
+      id: "entrada",
+      nome: "Entrada",
+      icon: <Play className="size-4" />,
+    },
+    {
+      id: "idaLancheManha",
+      nome: "Ida p/ lanche da manhã",
+      icon: <Coffee className="size-4" />,
+    },
+    {
+      id: "voltaLancheManha",
+      nome: "Volta do lanche da manhã",
+      icon: <ArrowLeft className="size-4" />,
+    },
+    {
+      id: "almoco",
+      nome: "Ida p/ almoço",
+      icon: <Hamburger className="size-4" />,
+    },
+    {
+      id: "voltaAlmoco",
+      nome: "Volta do almoço",
+      icon: <ArrowLeft className="size-4" />,
+    },
+    {
+      id: "idaLancheTarde",
+      nome: "Ida p/ lanche da tarde",
+      icon: <Coffee className="size-4" />,
+    },
+    {
+      id: "voltaLancheTarde",
+      nome: "Volta do lanche da tarde",
+      icon: <ArrowLeft className="size-4" />,
+    },
+    {
+      id: "saida",
+      nome: "Saída",
+      icon: <Flag className="size-4" />,
+    },
+  ];
+
+  // Cards
   const infosCards = [
     {
       icone: <Calendar className="size-4" />,
@@ -79,84 +207,176 @@ function Home() {
     },
   ];
 
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const registerOptions = [
-    {
-      id: "entrada",
-      nome: "Entrada",
-      descricao: "Iniciar expediente",
-      icon: <Play className="size-5" />,
-    },
-    {
-      id: "almoco",
-      nome: "Ida para almoço",
-      descricao: "Iniciar intervalo",
-      icon: <Hamburger className="size-5" />,
-    },
-    {
-      id: "voltaAlmoco",
-      nome: "Volta do almoço",
-      descricao: "Retornar ao trabalho",
-      icon: <ArrowLeft className="size-5" />,
-    },
-    {
-      id: "saida",
-      nome: "Saída",
-      descricao: "Finalizar expediente",
-      icon: <Flag className="size-5" />,
-    },
-  ];
-
+  // Atualização do relógio a cada segundo
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
 
     return () => clearInterval(interval);
-  });
+  }, []);
 
+  // Buscar registros no Supabase
+  const carregarRegistros = async () => {
+    setLoading(true);
+    setRecords(criarRegistrosVazios());
+
+    const { data, error } = await supabase
+      .from("registros_ponto")
+      .select("*")
+      .eq("data", selectedDate)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Erro ao carregar registros:", error.message);
+      setLoading(false);
+      return;
+    }
+
+    setRecords(mapearRegistros(data));
+    setLoading(false);
+  };
+
+  // Buscar registros sempre que a data mudar
+  useEffect(() => {
+    carregarRegistros();
+  }, [selectedDate]);
+
+  // Próximo registro permitido
   const nextRegister = registerOptions.find(
     (item) => records[item.id] === null,
   )?.id;
 
-  const handleRegister = () => {
+  // Obter horário atual
+  const obterHorarioAtual = () => {
+    return new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  // Abrir modal
+  const abrirRegistro = () => {
+    if (loading || saving) return;
+
     if (!nextRegister) {
       alert("Todos os registros de hoje já foram realizados!");
       return;
     }
+
+    setSelectedRegister(nextRegister);
+
+    // Para datas antigas, prioriza o preenchimento manual
+    setRegisterMode(selectedDate === obterDataLocal() ? "atual" : "manual");
+
+    setManualTime(obterHorarioAtual());
+    setRegister(true);
+  };
+
+  // Confirmar e salvar registro no Supabase
+
+  const handleRegister = async () => {
+    if (!selectedRegister || saving || loading) return;
 
     if (selectedRegister !== nextRegister) {
       alert("Selecione o próximo registro permitido.");
       return;
     }
 
-    const horario = new Date().toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const horario =
+      registerMode === "atual" && selectedDate === obterDataLocal()
+        ? obterHorarioAtual()
+        : manualTime;
 
-    setRecords((prev) => ({
-      ...prev,
-      [selectedRegister]: horario,
-    }));
+    if (!horario || !/^([01]\d|2[0-3]):[0-5]\d$/.test(horario)) {
+      alert("Informe um horário válido.");
+      return;
+    }
 
-    setRegister(false);
+    // Verificar se o horário é posterior ao registro anterior
+    const indexAtual = registerOptions.findIndex(
+      (item) => item.id === selectedRegister,
+    );
 
-    alert("Ponto registrado com sucesso!");
+    const registroAnterior = registerOptions[indexAtual - 1];
+
+    if (registroAnterior) {
+      const horarioAnterior = records[registroAnterior.id];
+
+      if (horarioAnterior && horario <= horarioAnterior) {
+        alert("O horário precisa ser posterior ao registro anterior.");
+        return;
+      }
+    }
+
+    setSaving(true);
+
+    try {
+      // 1. Buscar usuário autenticado
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        alert("Sua sessão expirou. Faça login novamente.");
+        return;
+      }
+
+      // 2. Identificar a coluna do registro
+      const coluna = colunasBanco[selectedRegister];
+
+      // 3. Salvar no Supabase
+      const { data, error } = await supabase
+        .from("registros_ponto")
+        .upsert(
+          {
+            usuario_id: user.id,
+            data: selectedDate,
+            [coluna]: horario,
+          },
+          {
+            onConflict: "usuario_id,data",
+            defaultToNull: false,
+          },
+        )
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Erro ao salvar registro:", error);
+        alert("Erro ao salvar o ponto: " + error.message);
+        return;
+      }
+
+      // 4. Atualizar os registros na tela
+      setRecords(mapearRegistros(data));
+
+      // 5. Fechar modal
+      setRegister(false);
+
+      alert("Ponto registrado e salvo com sucesso!");
+    } catch (error) {
+      console.error("Erro inesperado:", error);
+      alert("Ocorreu um erro inesperado ao salvar o ponto.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const jornadaDiaria = 9 * 60; //540 minutos
+  // Jornada diária: 9 horas
+  const jornadaDiaria = 10 * 60;
 
-  // Converte um horário (HH:MM) em minutos
+  // Converter HH:MM em minutos
   const converterMinutos = (horario) => {
-    if (!horario || horario === "--:--") return null;
+    if (!horario) return null;
 
     const [horas, minutos] = horario.split(":").map(Number);
 
     return horas * 60 + minutos;
   };
 
-  // Converte minutos em horas e minutos
+  // Converter minutos em horas
   const formatarHoras = (minutos) => {
     const horas = Math.floor(minutos / 60);
     const restante = minutos % 60;
@@ -164,85 +384,79 @@ function Home() {
     return `${horas}h ${String(restante).padStart(2, "0")}min`;
   };
 
+  // Calcular tempo efetivamente trabalhado
   const calcularTotalTrabalhado = () => {
-    const entrada = converterMinutos(records.entrada);
-    const almoco = converterMinutos(records.almoco);
-    const volta = converterMinutos(records.voltaAlmoco);
-    const saida = converterMinutos(records.saida);
-
-    if (entrada === null) return 0;
-
     const agora = currentTime.getHours() * 60 + currentTime.getMinutes();
+
+    const ehHoje = selectedDate === obterDataLocal();
+
+    const periodos = [
+      ["entrada", "idaLancheManha"],
+      ["voltaLancheManha", "almoco"],
+      ["voltaAlmoco", "idaLancheTarde"],
+      ["voltaLancheTarde", "saida"],
+    ];
 
     let total = 0;
 
-    // Período antes do almoço
-    if (almoco !== null) {
-      total += almoco - entrada;
-    } else {
-      total += agora - entrada;
-    }
+    periodos.forEach(([inicio, fim]) => {
+      const horarioInicio = converterMinutos(records[inicio]);
 
-    // Período depois do almoço
-    if (volta !== null) {
-      // total += (saida ?? agora) - volta;
-      total += (saida !== null ? saida : agora) - volta;
-    }
+      if (horarioInicio === null) return;
 
-    return Math.max(0, total);
+      const horarioFim = converterMinutos(records[fim]);
+
+      // Se o período ainda estiver aberto, conta até agora somente hoje
+      if (horarioFim === null) {
+        if (!ehHoje) return;
+
+        total += Math.max(0, agora - horarioInicio);
+        return;
+      }
+
+      total += Math.max(0, horarioFim - horarioInicio);
+    });
+
+    return total;
   };
 
   const totalTrabalhado = calcularTotalTrabalhado();
 
   const horaExtra = Math.max(0, totalTrabalhado - jornadaDiaria);
 
-  // Saldo do dia: positivo ou negativo
   const saldoHoras = totalTrabalhado - jornadaDiaria;
 
-  // Formata o saldo mostrando se está positivo ou negativo
+  // Formatar saldo positivo ou negativo
   const formatarSaldo = (minutos) => {
     const sinal = minutos >= 0 ? "+" : "-";
 
     return `${sinal}${formatarHoras(Math.abs(minutos))}`;
   };
 
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const hoje = new Date();
-
-    const ano = hoje.getFullYear();
-    const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-    const dia = String(hoje.getDate()).padStart(2, "0");
-
-    return `${ano}-${mes}-${dia}`;
-  });
-
+  // Data selecionada
   const day = new Date(`${selectedDate}T12:00:00`);
 
-  const salvarRegistro = async () => {
-    const { data, error } = await supabase
-      .from("registros_ponto")
-      .insert({
-        entrada: "07:00",
-      })
-      .select();
+  // Quantidade de batidas realizadas no dia
+  const quantidadeRegistros = Object.values(records).filter(
+    (horario) => horario !== null,
+  ).length;
 
-    if (error) {
-      console.error("Erro ao salvar:", error.message);
-      return;
-    }
-
-    console.log("Registro salvo:", data);
-  };
+  // Verificar se todos os registros foram realizados
+  const expedienteFinalizado = records.saida !== null;
 
   return (
-    <div className="p-6 relative">
+    <div className="p-4 sm:p-6 relative">
+      {/* Cabeçalho */}
       <div className="flex flex-col lg:flex-row justify-between">
         <div>
           <h1 className="font-bold text-xl">Olá, Gabriel 👋</h1>
-          <p>Aqui está um resumo da sua jornada de hoje.</p>
+
+          <p className="text-gray-600">
+            Aqui está um resumo da sua jornada de hoje.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 font-medium border w-fit border-gray-300 rounded-lg p-2 mt-4 lg:mt-0">
+        <div className="flex items-center gap-2 font-medium border border-gray-300 rounded-lg p-2 mt-4 lg:mt-0 w-fit">
           <Calendar className="size-5" />
 
           <p>
@@ -268,191 +482,96 @@ function Home() {
           <Bell className="size-5 cursor-pointer" />
         </div>
       </div>
+
+      {/* Relógio e resumo */}
       <div className="flex flex-col lg:flex-row justify-between gap-4 mt-4">
+        {/* Relógio */}
         <div className="lg:w-[50%] text-white bg-blue-800 rounded-lg p-4">
-          <div className="flex bg-black/25 items-center gap-2 justify-center w-fit px-2 rounded-full mx-auto">
-            <div className="bg-green-500 h-2 w-2 rounded-full animate-pulse" />
-            <p>Em andamento</p>
+          <div className="flex bg-black/25 items-center gap-2 justify-center w-fit px-3 rounded-full mx-auto">
+            <div
+              className={`h-2 w-2 rounded-full ${
+                expedienteFinalizado
+                  ? "bg-gray-400"
+                  : "bg-green-500 animate-pulse"
+              }`}
+            />
+
+            <p>
+              {loading
+                ? "Carregando..."
+                : expedienteFinalizado
+                  ? "Expediente finalizado"
+                  : "Em andamento"}
+            </p>
           </div>
+
           <div className="flex items-center gap-4 justify-center mt-2">
-            <Clock className="size-20 bg-blue-700 p-0.5 rounded-full" />
-            <p className="text-3xl font-semibold">
+            <Clock className="size-20 bg-blue-700 p-2 rounded-full" />
+
+            <p className="text-3xl font-semibold tabular-nums">
               {currentTime.toLocaleTimeString("pt-BR")}
             </p>
           </div>
 
           <p className="text-center text-sm">Seu ponto atual</p>
-          <div>
-            <button
-              onClick={() => {
-                if (!nextRegister) {
-                  alert("Todos os registros já foram realizados!");
-                  return;
-                }
 
-                setSelectedRegister(nextRegister);
-                setRegister(true);
-              }}
-              className="bg-white mt-4 rounded-full w-full text-black py-2 hover:bg-gray-100 transition"
-            >
-              Registrar
-            </button>
-
-            {register && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
-                  {/* Cabeçalho */}
-                  <div className="flex justify-between items-start mb-6">
-                    <div>
-                      <h1 className="text-xl font-bold text-gray-800">
-                        Registrar ponto
-                      </h1>
-                      <p className="text-sm text-gray-500 mt-1">
-                        Selecione o tipo de registro que deseja realizar.
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => setRegister(false)}
-                      className="text-gray-400 hover:text-gray-700 text-xl"
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  {/* Horário atual */}
-                  <div className="bg-blue-50 rounded-xl p-4 mb-5 text-center">
-                    <p className="text-sm text-blue-700">Horário do registro</p>
-                    <h2 className="text-3xl font-bold text-blue-800 mt-1">
-                      {currentTime.toLocaleTimeString("pt-BR")}
-                    </h2>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {new Date().toLocaleDateString("pt-BR")}
-                    </p>
-                  </div>
-
-                  {/* Opções */}
-                  <div className="grid grid-cols-2 gap-3">
-                    {registerOptions.map((item) => (
-                      <button
-                        key={item.id}
-                        disabled={item.id !== nextRegister}
-                        onClick={() => setSelectedRegister(item.id)}
-                        className={`border rounded-xl p-4 text-left transition-al ${
-                          selectedRegister === item.id
-                            ? "border-blue-600 bg-blue-50 ring-2 ring-blue-100"
-                            : "border-gray-200"
-                        } ${
-                          item.id !== nextRegister
-                            ? "opacity-40 cursor-not-allowed"
-                            : "hover:border-blue-300"
-                        }`}
-                      >
-                        <div
-                          className={`mb-3 w-10 h-10 rounded-lg flex items-center justify-center ${
-                            selectedRegister === item.id
-                              ? "bg-blue-600 text-white"
-                              : "bg-gray-100 text-gray-600"
-                          }`}
-                        >
-                          {item.icon}
-                        </div>
-
-                        <h3 className="font-semibold text-sm text-gray-800">
-                          {item.nome}
-                        </h3>
-
-                        <p className="text-xs text-gray-500 mt-1">
-                          {item.descricao}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Botões */}
-                  <div className="flex gap-3 mt-6">
-                    <button
-                      onClick={() => setRegister(false)}
-                      className="w-full border border-gray-300 rounded-xl py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:scale-90 transition-all duration-500 cursor-pointer"
-                    >
-                      Cancelar
-                    </button>
-
-                    <button
-                      onClick={handleRegister}
-                      className="w-full bg-blue-700 text-white rounded-xl py-3 text-sm font-semibold hover:bg-blue-800 hover:scale-90 transition-all duration-500 cursor-pointer"
-                    >
-                      Confirmar registro
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <button
+            onClick={abrirRegistro}
+            disabled={loading || saving || !nextRegister}
+            className="bg-white mt-4 rounded-full w-full text-black py-2 hover:bg-gray-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading
+              ? "Carregando registros..."
+              : saving
+                ? "Salvando..."
+                : nextRegister
+                  ? "Registrar ponto"
+                  : "Expediente finalizado"}
+          </button>
         </div>
+
+        {/* Resumo do dia */}
         <div className="lg:w-[50%] rounded-lg border border-gray-300 p-4">
           <h1 className="flex items-center gap-2 font-medium text-sm">
-            <span>
-              <ChartNoAxesColumnIncreasing className="size-4" />
-            </span>
+            <ChartNoAxesColumnIncreasing className="size-4" />
             Resumo do dia
           </h1>
 
-          <div className="mt-4 text-xs">
-            {topics.map((item) => (
-              <div className="flex justify-between">
-                <div className="flex flex-col gap-2">
-                  <h1 className="flex items-center gap-2 font-medium">
-                    <span>
-                      <Play className="size-4" />
-                    </span>
-                    Entrada
-                  </h1>
-                  <h1 className="flex items-center gap-2 font-medium">
-                    <span>
-                      <Hamburger className="size-4" />
-                    </span>
-                    Ida p/ Almoço
-                  </h1>
-                  <h1 className="flex items-center gap-2 font-medium">
-                    <span>
-                      <ArrowLeft className="size-4" />
-                    </span>
-                    Saída p/ Almoço
-                  </h1>
-                  <h1 className="flex items-center gap-2 font-medium">
-                    <span>
-                      <Flag className="size-4" />
-                    </span>
-                    Saída
-                  </h1>
-                </div>
-                <div className="font-medium text-center flex flex-col gap-2">
-                  <h1>{item.entrada}</h1>
-                  <h1>{item.almoco}</h1>
-                  <h1>{item.voltaAlmoco}</h1>
-                  <h1>{item.saida}</h1>
-                </div>
+          <div className="mt-4 text-xs flex flex-col gap-3">
+            {infosRegistros.map((item) => (
+              <div key={item.id} className="flex justify-between items-center">
+                <h1 className="flex items-center gap-2 font-medium text-gray-600">
+                  {item.icon}
+                  {item.nome}
+                </h1>
+
+                <span
+                  className={`font-semibold ${
+                    records[item.id] ? "text-gray-900" : "text-gray-400"
+                  }`}
+                >
+                  {loading ? "..." : records[item.id] || "--:--"}
+                </span>
               </div>
             ))}
           </div>
 
           <hr className="w-full my-4" />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex gap-2">
-              <span>
-                <Clock />
-              </span>
+              <Clock className="size-5" />
+
               <div>
                 <h1 className="text-xs">Total Trabalhado</h1>
+
                 <p className="flex items-center gap-1 text-sm text-green-600">
                   <ArrowUp className="size-4" />
-                  {formatarHoras(horaExtra)}{" "}
-                  {/* <span className="text-red-800">(previsto 5h)</span> */}
+                  {formatarHoras(totalTrabalhado)}
                 </p>
               </div>
             </div>
+
             <h1 className="font-bold text-xl">
               {formatarHoras(totalTrabalhado)}
             </h1>
@@ -460,51 +579,193 @@ function Home() {
         </div>
       </div>
 
-      <div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 justify-between mt-6 gap-2">
-          {infosCards.map((item) => (
-            <div className="border border-gray-300 p-2 rounded-lg lg:-w-52 flex gap-2">
-              <div>
-                <p className="flex items-center gap-2 text-xs sm:text-sm">
-                  <span>{item.icone}</span>
-                  {item.nome}
-                </p>
-                <h1 className="font-bold lg:text-xl flex items-center mt-2 text-gray-600">
-                  {item.nome === "Saldo de Horas" && (
-                    <span
-                      className={
-                        saldoHoras >= 0 ? "text-green-600" : "text-red-600"
-                      }
-                    >
-                      {formatarSaldo(saldoHoras)}
-                    </span>
-                  )}
+      {/* Cards de informações */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 mt-6 gap-3">
+        {infosCards.map((item) => (
+          <div
+            key={item.nome}
+            className="border border-gray-300 p-3 rounded-lg flex gap-2"
+          >
+            <div>
+              <p className="flex items-center gap-2 text-xs sm:text-sm">
+                {item.icone}
+                {item.nome}
+              </p>
 
-                  {item.nome === "Hora Extra" && (
-                    <span>{formatarHoras(horaExtra)}</span>
-                  )}
-
-                  {item.nome === "Esta Semana" && <span>—</span>}
-
-                  {item.nome === "Dias Registrados" && <span>—</span>}
-                </h1>
-                {item.nome === "Esta Semana" && (
-                  <div>
-                    <p className="flex items-center gap-2 text-xs text-green-700 font-medium">
-                      <ArrowUp className="size-3" /> {item.soma}
-                    </p>
-                  </div>
+              <h1 className="font-bold lg:text-xl flex items-center mt-2 text-gray-600">
+                {item.nome === "Saldo de Horas" && (
+                  <span
+                    className={
+                      saldoHoras >= 0 ? "text-green-600" : "text-red-600"
+                    }
+                  >
+                    {formatarSaldo(saldoHoras)}
+                  </span>
                 )}
-              </div>
+
+                {item.nome === "Hora Extra" && (
+                  <span>{formatarHoras(horaExtra)}</span>
+                )}
+
+                {item.nome === "Esta Semana" && <span>—</span>}
+
+                {item.nome === "Dias Registrados" && (
+                  <span>{quantidadeRegistros > 0 ? "1 dia" : "0 dias"}</span>
+                )}
+              </h1>
+
               {item.nome === "Esta Semana" && (
-                <div className="m-auto">
-                  <ChartNoAxesColumnIncreasing className="lg:size-14 text-blue-600" />
+                <p className="text-xs text-gray-500 mt-1">
+                  Acompanhamento semanal
+                </p>
+              )}
+            </div>
+
+            {item.nome === "Esta Semana" && (
+              <div className="m-auto">
+                <ChartNoAxesColumnIncreasing className="lg:size-14 text-blue-600" />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Modal de registro */}
+      {register && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
+            {/* Cabeçalho */}
+            <div className="flex justify-between items-start mb-5">
+              <div>
+                <h1 className="text-xl font-bold text-gray-800">
+                  Registrar ponto
+                </h1>
+
+                <p className="text-sm text-gray-500 mt-1">
+                  Escolha o tipo e o horário do registro.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setRegister(false)}
+                className="text-gray-400 hover:text-gray-700 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Próximo registro */}
+            <div className="bg-blue-50 rounded-xl p-4 mb-5">
+              <p className="text-xs text-blue-600 font-medium">
+                PRÓXIMO REGISTRO
+              </p>
+
+              <h2 className="text-lg font-bold text-blue-800 mt-1">
+                {registerOptions.find((item) => item.id === nextRegister)?.nome}
+              </h2>
+            </div>
+
+            {/* Tipo de horário */}
+            <div className="mb-5">
+              <h3 className="font-semibold text-sm text-gray-700 mb-3">
+                Como deseja registrar?
+              </h3>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setRegisterMode("atual")}
+                  disabled={selectedDate !== obterDataLocal()}
+                  className={`border rounded-xl p-3 text-left transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                    registerMode === "atual"
+                      ? "border-blue-600 bg-blue-50 ring-2 ring-blue-100"
+                      : "border-gray-200 hover:border-blue-300"
+                  }`}
+                >
+                  <Clock className="size-5 text-blue-700 mb-2" />
+
+                  <h3 className="font-semibold text-sm">Horário atual</h3>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    Registrar automaticamente
+                  </p>
+                </button>
+
+                <button
+                  onClick={() => setRegisterMode("manual")}
+                  className={`border rounded-xl p-3 text-left transition ${
+                    registerMode === "manual"
+                      ? "border-blue-600 bg-blue-50 ring-2 ring-blue-100"
+                      : "border-gray-200 hover:border-blue-300"
+                  }`}
+                >
+                  <Calendar className="size-5 text-blue-700 mb-2" />
+
+                  <h3 className="font-semibold text-sm">Digitar horário</h3>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    Informar manualmente
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {/* Horário selecionado */}
+            <div className="bg-gray-50 rounded-xl p-4 mb-5">
+              {registerMode === "atual" && selectedDate === obterDataLocal() ? (
+                <div className="text-center">
+                  <p className="text-sm text-gray-500">
+                    Horário que será registrado
+                  </p>
+
+                  <h2 className="text-3xl font-bold text-blue-800 mt-1">
+                    {currentTime.toLocaleTimeString("pt-BR")}
+                  </h2>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    {currentTime.toLocaleDateString("pt-BR")}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="text-sm font-medium text-gray-700">
+                    Informe o horário
+                  </label>
+
+                  <input
+                    type="time"
+                    value={manualTime}
+                    onChange={(e) => setManualTime(e.target.value)}
+                    className="w-full mt-2 border border-gray-300 rounded-lg p-3 text-xl font-semibold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+
+                  <p className="text-xs text-gray-500 mt-2">
+                    Digite o horário em que realizou o registro.
+                  </p>
                 </div>
               )}
             </div>
-          ))}
+
+            {/* Botões */}
+            <div className="flex gap-3">
+              <button
+                onClick={() => setRegister(false)}
+                disabled={saving}
+                className="w-full border border-gray-300 rounded-xl py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+
+              <button
+                onClick={handleRegister}
+                disabled={saving || loading}
+                className="w-full bg-blue-700 text-white rounded-xl py-3 text-sm font-semibold hover:bg-blue-800 transition disabled:opacity-50"
+              >
+                {saving ? "Salvando..." : "Confirmar registro"}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
