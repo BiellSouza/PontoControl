@@ -14,6 +14,7 @@ import {
   CircleCheck,
   Trophy,
   Coffee,
+  LogOut,
 } from "lucide-react";
 
 import { supabase } from "../services/supabase";
@@ -76,6 +77,7 @@ function Home() {
   // Estados de carregamento
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Relógio
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -207,6 +209,30 @@ function Home() {
     },
   ];
 
+  // Logout
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        console.error("Erro ao sair:", error.message);
+        alert("Não foi possível sair da conta. Tente novamente.");
+        setLoggingOut(false);
+      }
+
+      // O onAuthStateChange da RotaProtegida
+      // detectará o logout e redirecionará para /login.
+    } catch (error) {
+      console.error("Erro inesperado ao sair:", error);
+      alert("Ocorreu um erro ao sair da conta.");
+      setLoggingOut(false);
+    }
+  };
+
   // Atualização do relógio a cada segundo
   useEffect(() => {
     const interval = setInterval(() => {
@@ -266,7 +292,6 @@ function Home() {
 
     setSelectedRegister(nextRegister);
 
-    // Para datas antigas, prioriza o preenchimento manual
     setRegisterMode(selectedDate === obterDataLocal() ? "atual" : "manual");
 
     setManualTime(obterHorarioAtual());
@@ -274,7 +299,6 @@ function Home() {
   };
 
   // Confirmar e salvar registro no Supabase
-
   const handleRegister = async () => {
     if (!selectedRegister || saving || loading) return;
 
@@ -312,7 +336,7 @@ function Home() {
     setSaving(true);
 
     try {
-      // 1. Buscar usuário autenticado
+      // Buscar usuário autenticado
       const {
         data: { user },
         error: authError,
@@ -323,10 +347,10 @@ function Home() {
         return;
       }
 
-      // 2. Identificar a coluna do registro
+      // Identificar a coluna do registro
       const coluna = colunasBanco[selectedRegister];
 
-      // 3. Salvar no Supabase
+      // Salvar no Supabase
       const { data, error } = await supabase
         .from("registros_ponto")
         .upsert(
@@ -349,10 +373,10 @@ function Home() {
         return;
       }
 
-      // 4. Atualizar os registros na tela
+      // Atualizar os registros na tela
       setRecords(mapearRegistros(data));
 
-      // 5. Fechar modal
+      // Fechar modal
       setRegister(false);
 
       alert("Ponto registrado e salvo com sucesso!");
@@ -364,7 +388,7 @@ function Home() {
     }
   };
 
-  // Jornada diária: 9 horas
+  // Jornada diária: 10 horas
   const jornadaDiaria = 10 * 60;
 
   // Converter HH:MM em minutos
@@ -406,7 +430,6 @@ function Home() {
 
       const horarioFim = converterMinutos(records[fim]);
 
-      // Se o período ainda estiver aberto, conta até agora somente hoje
       if (horarioFim === null) {
         if (!ehHoje) return;
 
@@ -456,30 +479,54 @@ function Home() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 font-medium border border-gray-300 rounded-lg p-2 mt-4 lg:mt-0 w-fit">
-          <Calendar className="size-5" />
+        <div className="flex flex-wrap items-center gap-2 mt-4 lg:mt-0">
+          {/* Data */}
+          <div className="flex items-center gap-2 font-medium border border-gray-300 rounded-lg p-2 w-fit">
+            <Calendar className="size-5" />
 
-          <p>
-            {day.toLocaleDateString("pt-BR", {
-              weekday: "short",
-            })}
-          </p>
+            <p>
+              {day.toLocaleDateString("pt-BR", {
+                weekday: "short",
+              })}
+            </p>
 
-          <div className="relative flex items-center gap-2">
-            <p>{day.toLocaleDateString("pt-BR")}</p>
+            <div className="relative flex items-center gap-2">
+              <p>{day.toLocaleDateString("pt-BR")}</p>
 
-            <ChevronDown className="size-4" />
+              <ChevronDown className="size-4" />
 
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              aria-label="Selecionar data"
-            />
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                aria-label="Selecionar data"
+              />
+            </div>
           </div>
 
-          <Bell className="size-5 cursor-pointer" />
+          {/* Notificações */}
+          <button
+            type="button"
+            aria-label="Notificações"
+            className="border border-gray-300 rounded-lg p-2 hover:bg-gray-100 transition"
+          >
+            <Bell className="size-5" />
+          </button>
+
+          {/* Botão de sair */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex items-center justify-center gap-2 bg-red-50 text-red-600 border border-red-200 rounded-lg px-3 py-2 hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <LogOut className="size-5" />
+
+            <span className="text-sm font-medium">
+              {loggingOut ? "Saindo..." : "Sair"}
+            </span>
+          </button>
         </div>
       </div>
 
