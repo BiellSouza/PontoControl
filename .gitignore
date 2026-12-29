@@ -33,3 +33,7 @@ node_modules
 
 # Build
 dist
+
+.env
+config.env.enc
+config.env.enc.gpg
